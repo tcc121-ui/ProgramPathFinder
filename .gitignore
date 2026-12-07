@@ -1,0 +1,6 @@
+raw/
+*.xlsx
+*.xls
+*.docx
+.DS_Store
+__pycache__/

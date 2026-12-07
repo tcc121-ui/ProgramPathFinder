@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Program Path Finder</title>
+<meta name="description" content="Pick how you can attend and see which programs you can complete, course by course.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Figtree:wght@400;500;600&display=swap">
+<style>
+/* Layout: filter panel on top, ranked program list below; each program opens to a course-by-course plan. */
+:root{
+  --bg:#f3f6f8; --surface:#ffffff; --fg:#15262f; --muted:#556873; --line:#d6e0e6;
+  --accent:#0b6e8a; --accent-soft:#dcedf3; --accent-fg:#ffffff;
+  --good:#1f7a5a; --mid:#a56d00; --low:#b4452d; --track:#e3eaee;
+  --f-display:'Bricolage Grotesque','Segoe UI',system-ui,sans-serif;
+  --f-body:'Figtree','Segoe UI',system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f1b22; --surface:#17262f; --fg:#e6eef2; --muted:#92a8b3; --line:#2a3d48;
+  --accent:#5ec0dc; --accent-soft:#1d3a47; --accent-fg:#06222d;
+  --good:#4fc79b; --mid:#e0b14d; --low:#f08a70; --track:#243642; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1b22; --surface:#17262f; --fg:#e6eef2; --muted:#92a8b3; --line:#2a3d48;
+  --accent:#5ec0dc; --accent-soft:#1d3a47; --accent-fg:#06222d;
+  --good:#4fc79b; --mid:#e0b14d; --low:#f08a70; --track:#243642; color-scheme:dark}
+*{box-sizing:border-box}
+html{color-scheme:light}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:15px;line-height:1.45;
+  padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:920px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+h1{font-family:var(--f-display);font-weight:700;font-size:clamp(28px,5vw,40px);line-height:1.05;margin:0;letter-spacing:-.01em;text-wrap:balance}
+.sub{color:var(--muted);margin:6px 0 0;max-width:64ch}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:14px}
+.lbl{font-size:12px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin:0 0 6px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font:inherit;font-weight:500;border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:999px;padding:7px 13px;cursor:pointer;min-height:36px}
+.chip:hover{border-color:var(--accent)}
+.chip[aria-checked="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.chip:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.group{display:flex;flex-direction:column}
+.row2{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+input[type=search],select{font:inherit;width:100%;min-height:40px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg)}
+.count{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+.count strong{font-family:var(--f-display);font-size:20px}
+.count span{color:var(--muted);font-size:14px}
+.list{display:flex;flex-direction:column;gap:8px;margin:0;padding:0;list-style:none}
+details.prog{background:var(--surface);border:1px solid var(--line);border-radius:10px}
+details.prog[open]{border-color:var(--accent)}
+summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:6px 16px;padding:12px 14px;align-items:center}
+summary::-webkit-details-marker{display:none}
+.name{font-weight:600;min-width:0;overflow-wrap:anywhere}
+.meta{color:var(--muted);font-size:13px;grid-column:1}
+.pct{grid-column:2;grid-row:1 / span 2;display:flex;flex-direction:column;gap:5px}
+.pct b{font-family:var(--f-display);font-size:20px;line-height:1;font-variant-numeric:tabular-nums}
+.bar{height:8px;background:var(--track);border-radius:4px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:4px;background:var(--good)}
+.bar i.mid{background:var(--mid)} .bar i.low{background:var(--low)}
+.tags{grid-column:1 / -1;display:flex;flex-wrap:wrap;gap:6px}
+.tag{font-size:12px;font-weight:600;padding:2px 8px;border-radius:5px;background:var(--accent-soft);color:var(--fg)}
+.tag.warn{background:transparent;border:1px solid var(--low);color:var(--low)}
+.detail{border-top:1px solid var(--line);padding:14px;display:flex;flex-direction:column;gap:18px}
+.paths{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px 28px}
+.drow{display:grid;grid-template-columns:130px minmax(0,1fr) 44px;gap:10px;align-items:center;font-size:13px}
+.drow .bar{height:6px}
+.drow.on .t{font-weight:600}
+.drow .v{text-align:right;font-variant-numeric:tabular-nums}
+.h3{font-family:var(--f-display);font-size:16px;margin:0 0 8px}
+.sem{display:flex;flex-direction:column;gap:2px}
+.sem h4{margin:10px 0 4px;font-size:12px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.crs{display:flex;flex-direction:column;gap:6px;padding:9px 0;border-top:1px solid var(--line)}
+.crs:first-of-type{border-top:0}
+.ct{min-width:0}
+.ct b{font-weight:600}
+.ct .sub2{display:block;color:var(--muted);font-size:13px;overflow-wrap:anywhere}
+.pills{display:flex;flex-wrap:wrap;gap:5px}
+.pill{font-size:12px;padding:2px 7px;border-radius:5px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.pill.y{background:var(--accent-soft);color:var(--fg);border-color:transparent;font-weight:600}
+.pill.h{border-color:var(--mid);color:var(--mid)}
+.pill.warn{border-color:var(--low);color:var(--low);font-weight:600}
+.elec{color:var(--muted);font-style:italic}
+.note{color:var(--muted);font-size:13px;margin:0}
+.empty{padding:28px;text-align:center;color:var(--muted);background:var(--surface);border:1px dashed var(--line);border-radius:10px}
+.foot{color:var(--muted);font-size:13px;display:flex;flex-direction:column;gap:6px}
+.foot p{margin:0;max-width:80ch}
+@media (max-width:560px){
+  summary{grid-template-columns:minmax(0,1fr)}
+  .pct{grid-column:1;grid-row:auto}
+  .drow{grid-template-columns:110px minmax(0,1fr) 40px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Program Path Finder</h1>
+    <p class="sub">Pick how you can attend. See which programs let you finish the required courses that way, then open one to see each course by term, time and campus.</p>
+  </header>
+
+  <section class="panel" aria-label="Filters">
+    <div class="group">
+      <p class="lbl" id="pl">How can you attend?</p>
+      <div class="chips" role="radiogroup" aria-labelledby="pl" id="paths"></div>
+    </div>
+    <div class="row2">
+      <div class="group"><label class="lbl" for="q">Search programs</label><input id="q" type="search" placeholder="Nursing, welding, cyber…" autocomplete="off"></div>
+      <div class="group"><label class="lbl" for="div">Division</label><select id="div"></select></div>
+      <div class="group"><label class="lbl" for="aw">Award</label><select id="aw"></select></div>
+      <div class="group"><label class="lbl" for="th">Required courses available</label>
+        <select id="th">
+          <option value="1">All of them (100%)</option>
+          <option value="0.8" selected>At least 80%</option>
+          <option value="0.6">At least 60%</option>
+          <option value="0">Show everything</option>
+        </select></div>
+    </div>
+  </section>
+
+  <div class="count"><strong id="n">Loading…</strong><span id="hint"></span></div>
+  <ul class="list" id="list"></ul>
+
+  <footer class="foot">
+    <p><b>How to read the percentages.</b> Each number is the share of a program's named required courses that have at least one section in that path in both 2025–26 and 2026–27 (the lower of the two years). Elective slots are not counted. Campus paths use the better of day or evening at that campus. Sections at high schools, hospitals and other off-site locations are not counted toward campus paths.</p>
+    <p><b>How to read the course details.</b> Term pills show how many of the last three full academic years a course ran in that term. Online, evening and campus figures come from those same years. "Seats usually open" or "Often full" reflects how many sections reached capacity in the last two full years. They show patterns, not promises.</p>
+    <p><b>Before you plan.</b> Section times change each term. Confirm in the live schedule and with an advisor, especially where a program is marked for review.</p>
+    <p id="src"></p>
+  </footer>
+</div>
+
+<script>
+var DATA=[], COURSES={}, META={}, CAT={};
+var PATHS = [
+  {k:'do',l:'Day + online',d:'Daytime campus classes plus online'},
+  {k:'eo',l:'Evening + online',d:'5 PM or later plus online'},
+  {k:'on',l:'Fully online',d:'Online and Zoom only'},
+  {k:'dy',l:'Day only',d:'Daytime campus classes only'},
+  {k:'ev',l:'Evening only',d:'5 PM or later only'},
+  {k:'ch',l:'Chesapeake',d:'Chesapeake campus only'},
+  {k:'no',l:'Norfolk',d:'Norfolk campus only'},
+  {k:'po',l:'Portsmouth',d:'Portsmouth campus only'},
+  {k:'vb',l:'Virginia Beach',d:'Virginia Beach campus only'},
+  {k:'sh',l:'Shortened terms',d:'Sessions of 10 weeks or less'}
+];
+var AWARD_ORDER=['Associate of Arts','Associate of Science','Associate of Fine Arts','Associate of Applied Science','Associate of Applied Arts','Certificate','Career Studies Certificate'];
+var cur='do';
+var $=function(id){return document.getElementById(id)};
+function pct(v){return v==null?'–':Math.round(v*100)+'%'}
+function cls(v){return v>=0.8?'':(v>=0.6?'mid':'low')}
+function el(t,c,x){var e=document.createElement(t); if(c)e.className=c; if(x!=null)e.textContent=x; return e}
+function sel(id,first,vals){var s=$(id); s.textContent=''; s.appendChild(new Option(first,'')); vals.forEach(function(v){s.appendChild(new Option(v,v))})}
+function shortAward(a){return (a||'').replace('Career Studies Certificate','CSC').replace('Associate of Applied Science','AAS').replace('Associate of Applied Arts','AAA').replace('Associate of Fine Arts','AFA').replace('Associate of Science','AS').replace('Associate of Arts','AA')}
+
+function pill(txt,c,tip){var s=el('span','pill'+(c?' '+c:''),txt); if(tip)s.title=tip; return s}
+function courseRow(x){
+  var r=el('div','crs'), t=el('div','ct');
+  if(x.e){ t.appendChild(el('span','elec',x.e+' (elective slot)')); r.appendChild(t); return r; }
+  var shown=x.c, d=COURSES[x.c], via=null;
+  if(!d && x.alt){ for(var i=0;i<x.alt.length;i++){ if(COURSES[x.alt[i]]){ d=COURSES[x.alt[i]]; via=x.alt[i]; break } } }
+  var b=el('b',null,x.c); t.appendChild(b); t.appendChild(document.createTextNode(' '+x.t+(x.cr?' · '+x.cr+' cr':'')));
+  var sub=[]; if(x.alt&&x.alt.length) sub.push('or '+x.alt.join(', ')); if(x.hi) sub.push('or higher');
+  if(sub.length) t.appendChild(el('span','sub2',sub.join(' · ')));
+  r.appendChild(t);
+  var p=el('div','pills');
+  if(!d){ p.appendChild(pill('No sections in the last 3 years','warn','Ask an advisor how to complete this requirement.')); r.appendChild(p); return r; }
+  if(via) p.appendChild(pill('Data shown for '+via,'h'));
+  var yrs=(META.pattern_years||[]).join(', ');
+  [['Fall','fa'],['Spring','sp'],['Summer','su']].forEach(function(s){
+    var n=d[s[1]]||0; p.appendChild(pill(s[0]+' '+n+'/3', n>=2?'y':(n===1?'h':''), 'Ran in '+s[0]+' in '+n+' of the last 3 full years ('+yrs+')'));
+  });
+  if(d.on>=0.5) p.appendChild(pill('Mostly online','y'));
+  else if(d.on>0.05) p.appendChild(pill(Math.round(d.on*100)+'% online'));
+  else p.appendChild(pill('On campus'));
+  if(d.ev!=null && d.ev>=0.15) p.appendChild(pill('Evening '+Math.round(d.ev*100)+'%'));
+  if(d.sh>=0.5) p.appendChild(pill('Often 7/10-week','y','Share of sections in sessions of 10 weeks or less: '+Math.round(d.sh*100)+'%'));
+  if(d.cp&&d.cp.length&&d.cp.length<4) p.appendChild(pill(d.cp.join(' · '),'h','Campuses with in-person sections'));
+  if(d.fu!=null){
+    if(d.fu>=0.5) p.appendChild(pill('Often full','warn','About '+Math.round(d.fu*100)+'% of recent sections reached capacity. Register early.'));
+    else if(d.fu>=0.2) p.appendChild(pill('Sometimes full','h'));
+    else p.appendChild(pill('Seats usually open'));
+  }
+  r.appendChild(p); return r;
+}
+
+function row(r){
+  var v=r[cur], d=el('details','prog'), s=el('summary');
+  s.appendChild(el('div','name',r.p));
+  var m=[shortAward(r.a),r.d]; if(r.c) m.push(r.c+' credits'); if(r.code) m.push('Code '+r.code);
+  s.appendChild(el('div','meta',m.join(' · ')));
+  var p=el('div','pct'); p.appendChild(el('b',null,pct(v)));
+  var bar=el('div','bar'), i=el('i',cls(v)); i.style.width=Math.round((v||0)*100)+'%'; bar.appendChild(i); p.appendChild(bar); s.appendChild(p);
+  var tags=el('div','tags');
+  if(r.fl==='Below 80% scheduled') tags.appendChild(el('span','tag warn','Some required courses are not on the 2026–27 schedule. Ask an advisor.'));
+  else if(r.fl==='Fewer courses than 2025-26') tags.appendChild(el('span','tag warn','Fewer required courses scheduled than last year. Ask an advisor.'));
+  else if(r.chn>0) tags.appendChild(el('span','tag',r.chn+(r.chn===1?' course':' courses')+' changed pattern since 2025–26'));
+  if(tags.children.length) s.appendChild(tags);
+  d.appendChild(s);
+  d.addEventListener('toggle',function(){ if(d.open && !d.dataset.built){ d.dataset.built='1'; d.appendChild(detail(r)); } });
+  var li=el('li'); li.appendChild(d); return li;
+}
+function detail(r){
+  var det=el('div','detail');
+  var pw=el('div'); pw.appendChild(el('h3','h3','Every path for this program')); var g=el('div','paths');
+  PATHS.forEach(function(q){
+    var dr=el('div','drow'+(q.k===cur?' on':'')); dr.appendChild(el('span','t',q.l));
+    var b2=el('div','bar'), i2=el('i',cls(r[q.k])); i2.style.width=Math.round((r[q.k]||0)*100)+'%'; b2.appendChild(i2); dr.appendChild(b2);
+    dr.appendChild(el('span','v',pct(r[q.k]))); g.appendChild(dr);
+  });
+  pw.appendChild(g);
+  if(r.nc) pw.appendChild(el('p','note','Based on '+r.nc+' named required courses. '+pct(r.sc)+' have a section scheduled in 2026–27.'+(r.bp?' Best single path in 2026–27: '+r.bp+'.':'')));
+  det.appendChild(pw);
+  if(r.sem&&r.sem.length){
+    var cw=el('div'); cw.appendChild(el('h3','h3','Required courses by semester'));
+    r.sem.forEach(function(s){
+      var sm=el('div','sem'); sm.appendChild(el('h4',null,s.n+(s.cr?' · '+s.cr+' credits':'')));
+      s.x.forEach(function(x){sm.appendChild(courseRow(x))}); cw.appendChild(sm);
+    });
+    det.appendChild(cw);
+  } else det.appendChild(el('p','note','This program lists its courses in the catalog rather than by semester. See the catalog entry.'));
+  if(r.foot&&r.foot.length){ var fw=el('div'); fw.appendChild(el('h3','h3','Catalog notes')); r.foot.forEach(function(f){fw.appendChild(el('p','note',f))}); det.appendChild(fw); }
+  return det;
+}
+
+function render(){
+  var q=$('q').value.trim().toLowerCase(), dv=$('div').value, aw=$('aw').value, th=parseFloat($('th').value);
+  var rows=DATA.filter(function(r){
+    return (r[cur]!=null && r[cur]>=th-1e-9) && (!dv||r.d===dv) && (!aw||r.a===aw) && (!q||r.p.toLowerCase().indexOf(q)>-1||(r.code||'').indexOf(q)>-1);
+  }).sort(function(a,b){return (b[cur]-a[cur])||a.p.localeCompare(b.p)});
+  $('n').textContent=rows.length+' of '+DATA.length+' programs';
+  var pd=PATHS.filter(function(p){return p.k===cur})[0];
+  $('hint').textContent=pd.d+'. Highest availability first. Tap a program for its course plan.';
+  var ul=$('list'); ul.textContent='';
+  if(!rows.length){ul.appendChild(el('li','empty','No programs match. Lower the availability setting or clear the search.')); return}
+  var fr=document.createDocumentFragment(); rows.forEach(function(r){fr.appendChild(row(r))}); ul.appendChild(fr);
+}
+function init(){
+  var pc=$('paths');
+  PATHS.forEach(function(p){
+    var b=el('button','chip',p.l); b.type='button'; b.setAttribute('role','radio'); b.title=p.d; b.dataset.k=p.k; b.setAttribute('aria-checked',p.k===cur?'true':'false');
+    b.addEventListener('click',function(){cur=p.k; [].forEach.call(pc.children,function(c){c.setAttribute('aria-checked',c.dataset.k===cur?'true':'false')}); render()});
+    pc.appendChild(b);
+  });
+  var divs={}; DATA.forEach(function(r){divs[r.d]=1});
+  sel('div','All divisions',Object.keys(divs).sort());
+  var aws={}; DATA.forEach(function(r){aws[r.a]=1});
+  sel('aw','All awards',AWARD_ORDER.filter(function(a){return aws[a]}));
+  ['q','div','aw','th'].forEach(function(id){$(id).addEventListener(id==='q'?'input':'change',render)});
+  var terms=(META.terms||[]); 
+  $('src').textContent='Sources: '+(CAT.catalog_year||'')+' College Catalog; TCC Program Map Planner; class section history through '+(META.latest_term||'')+' (data built '+(META.built||'')+').';
+  render();
+}
+function getJSON(u){return fetch(u).then(function(r){if(!r.ok)throw new Error(u+' '+r.status);return r.json()})}
+Promise.all([getJSON('data/programs.json'),getJSON('data/courses.json'),getJSON('data/meta.json'),getJSON('data/catalog.json')])
+ .then(function(a){DATA=a[0];COURSES=a[1];META=a[2];CAT=a[3];init()})
+ .catch(function(e){$('n').textContent='The program data could not be loaded.'; $('hint').textContent='Please refresh the page or try again later.'; console.error(e)});
+</script>
+</body>
+</html>
