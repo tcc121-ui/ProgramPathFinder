@@ -209,6 +209,9 @@ function detail(r){
   det.appendChild(pw);
   if(r.sem&&r.sem.length){
     var cw=el('div'); cw.appendChild(el('h3','h3','Required courses by semester'));
+    var lg=el('p','note'); var yrs=(META.pattern_years||[]).join(', ');
+    lg.textContent='How to read the term pills: "Fall 3/3" means the course ran in Fall in 3 of the last 3 academic years ('+yrs+'). "Spring 2/3" means 2 of 3, and "Summer 0/3" means it did not run in Summer. Blue pills ran in at least 2 of 3 years.';
+    lg.style.marginBottom='6px'; cw.appendChild(lg);
     r.sem.forEach(function(s){
       var sm=el('div','sem'); sm.appendChild(el('h4',null,s.n+(s.cr?' · '+s.cr+' credits':'')));
       s.x.forEach(function(x){sm.appendChild(courseRow(x))}); cw.appendChild(sm);
