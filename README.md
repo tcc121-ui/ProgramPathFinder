@@ -20,3 +20,7 @@ Requires Python 3 with `pandas`, `openpyxl`, `python-docx`.
 
 ## Privacy
 `raw/` holds instructor names and enrollment detail. It is git-ignored and must stay out of the repo. The build writes only course-level summaries: no instructor names, section numbers or class numbers.
+
+## Branding
+Colors and type follow tcc.edu: navy #003a5c, deep navy #01283f, sky #99d9eb, bright blue #00a1cc; Barlow Condensed (italic, uppercase) for headings and Barlow for body text.
+To show the official logo, add the file as `assets/tcc-logo.png` (about 52 px tall works well). Until then the header shows the TCC name as text.

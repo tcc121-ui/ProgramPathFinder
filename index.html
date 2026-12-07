@@ -5,58 +5,72 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Program Path Finder</title>
 <meta name="description" content="Pick how you can attend and see which programs you can complete, course by course.">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Figtree:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:ital,wght@1,600;1,700&display=swap">
 <style>
 /* Layout: filter panel on top, ranked program list below; each program opens to a course-by-course plan. */
 :root{
-  --bg:#f3f6f8; --surface:#ffffff; --fg:#15262f; --muted:#556873; --line:#d6e0e6;
-  --accent:#0b6e8a; --accent-soft:#dcedf3; --accent-fg:#ffffff;
-  --good:#1f7a5a; --mid:#a56d00; --low:#b4452d; --track:#e3eaee;
-  --f-display:'Bricolage Grotesque','Segoe UI',system-ui,sans-serif;
-  --f-body:'Figtree','Segoe UI',system-ui,sans-serif;
+  /* TCC palette sampled from tcc.edu: navy #003a5c, deep navy #01283f, sky #99d9eb, bright blue #00a1cc */
+  --bg:#f1f4f5; --surface:#ffffff; --fg:#2b3438; --muted:#4e5050; --line:#d3dde2;
+  --head:#003a5c; --accent:#003a5c; --accent-fg:#ffffff; --accent-soft:#d9f0f7; --ring:#00a1cc; --sky:#99d9eb;
+  --band:#003a5c; --band-top:#01283f; --band-fg:#ffffff;
+  --good:#1f7a5a; --mid:#a56d00; --low:#b4452d; --track:#e1e8ec;
+  --f-display:'Barlow Condensed','Arial Narrow',Arial,sans-serif;
+  --f-body:'Barlow','Segoe UI',system-ui,sans-serif;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#0f1b22; --surface:#17262f; --fg:#e6eef2; --muted:#92a8b3; --line:#2a3d48;
-  --accent:#5ec0dc; --accent-soft:#1d3a47; --accent-fg:#06222d;
-  --good:#4fc79b; --mid:#e0b14d; --low:#f08a70; --track:#243642; color-scheme:dark}}
+  --bg:#0a1b26; --surface:#0f2a3b; --fg:#e8f1f5; --muted:#a9bcc6; --line:#24465c;
+  --head:#e8f1f5; --accent:#99d9eb; --accent-fg:#01283f; --accent-soft:#12425c; --ring:#4fc3e6;
+  --band:#003a5c; --band-top:#01283f;
+  --good:#4fc79b; --mid:#e0b14d; --low:#f08a70; --track:#1c3a4d; color-scheme:dark}}
 :root[data-theme="dark"]{
-  --bg:#0f1b22; --surface:#17262f; --fg:#e6eef2; --muted:#92a8b3; --line:#2a3d48;
-  --accent:#5ec0dc; --accent-soft:#1d3a47; --accent-fg:#06222d;
-  --good:#4fc79b; --mid:#e0b14d; --low:#f08a70; --track:#243642; color-scheme:dark}
+  --bg:#0a1b26; --surface:#0f2a3b; --fg:#e8f1f5; --muted:#a9bcc6; --line:#24465c;
+  --head:#e8f1f5; --accent:#99d9eb; --accent-fg:#01283f; --accent-soft:#12425c; --ring:#4fc3e6;
+  --band:#003a5c; --band-top:#01283f;
+  --good:#4fc79b; --mid:#e0b14d; --low:#f08a70; --track:#1c3a4d; color-scheme:dark}
 *{box-sizing:border-box}
 html{color-scheme:light}
-body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:15px;line-height:1.45;
-  padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
-.wrap{max-width:920px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
-h1{font-family:var(--f-display);font-weight:700;font-size:clamp(28px,5vw,40px);line-height:1.05;margin:0;letter-spacing:-.01em;text-wrap:balance}
-.sub{color:var(--muted);margin:6px 0 0;max-width:64ch}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:16px;line-height:1.45;padding-bottom:48px}
+.gut{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:920px;margin:0 auto;display:flex;flex-direction:column;gap:20px;padding-top:26px}
+.band{background:var(--band);color:var(--band-fg);border-bottom:4px solid var(--sky)}
+.band .top{background:var(--band-top);font-size:13px}
+.band .top .in{max-width:920px;margin:0 auto;padding-block:6px;display:flex;justify-content:flex-end;gap:18px}
+.band .top a{color:#fff}
+.band .brand{max-width:920px;margin:0 auto;padding-block:14px;display:flex;align-items:center;gap:14px}
+.band img.logo{height:52px;width:auto;display:block}
+.wm{font-family:var(--f-display);font-weight:700;font-style:italic;text-transform:uppercase;line-height:1.02;letter-spacing:.01em;font-size:22px}
+.wm small{display:block;font-family:var(--f-body);font-style:normal;text-transform:none;font-weight:500;font-size:13px;letter-spacing:0;margin-top:3px}
+.titlebar{display:flex;align-items:center;gap:16px}
+.titlebar::after{content:"";flex:1;height:5px;background:var(--sky);border-radius:3px;min-width:24px}
+h1{font-family:var(--f-display);font-style:italic;text-transform:uppercase;font-weight:700;color:var(--head);font-size:clamp(34px,6vw,52px);line-height:1;margin:0;letter-spacing:.005em;text-wrap:balance}
+.sub{color:var(--muted);margin:10px 0 0;max-width:64ch;font-size:17px}
 .panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:14px}
-.lbl{font-size:12px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin:0 0 6px}
+.lbl{font-size:13px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin:0 0 6px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{font:inherit;font-weight:500;border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:999px;padding:7px 13px;cursor:pointer;min-height:36px}
-.chip:hover{border-color:var(--accent)}
+.chip:hover{border-color:var(--ring)}
 .chip[aria-checked="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
-.chip:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.chip:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--ring);outline-offset:2px}
 .group{display:flex;flex-direction:column}
 .row2{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
 input[type=search],select{font:inherit;width:100%;min-height:40px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg)}
 .count{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
-.count strong{font-family:var(--f-display);font-size:20px}
+.count strong{font-family:var(--f-display);font-style:italic;text-transform:uppercase;color:var(--head);font-size:24px}
 .count span{color:var(--muted);font-size:14px}
 .list{display:flex;flex-direction:column;gap:8px;margin:0;padding:0;list-style:none}
 details.prog{background:var(--surface);border:1px solid var(--line);border-radius:10px}
-details.prog[open]{border-color:var(--accent)}
+details.prog[open]{border-color:var(--head)}
 summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:6px 16px;padding:12px 14px;align-items:center}
 summary::-webkit-details-marker{display:none}
 .name{font-weight:600;min-width:0;overflow-wrap:anywhere}
 .meta{color:var(--muted);font-size:13px;grid-column:1}
 .pct{grid-column:2;grid-row:1 / span 2;display:flex;flex-direction:column;gap:5px}
-.pct b{font-family:var(--f-display);font-size:20px;line-height:1;font-variant-numeric:tabular-nums}
+.pct b{font-family:var(--f-display);font-style:italic;color:var(--head);font-size:26px;line-height:1;font-variant-numeric:tabular-nums}
 .bar{height:8px;background:var(--track);border-radius:4px;overflow:hidden}
 .bar i{display:block;height:100%;border-radius:4px;background:var(--good)}
 .bar i.mid{background:var(--mid)} .bar i.low{background:var(--low)}
 .tags{grid-column:1 / -1;display:flex;flex-wrap:wrap;gap:6px}
-.tag{font-size:12px;font-weight:600;padding:2px 8px;border-radius:5px;background:var(--accent-soft);color:var(--fg)}
+.tag{font-size:13px;font-weight:600;padding:2px 8px;border-radius:5px;background:var(--accent-soft);color:var(--head)}
 .tag.warn{background:transparent;border:1px solid var(--low);color:var(--low)}
 .detail{border-top:1px solid var(--line);padding:14px;display:flex;flex-direction:column;gap:18px}
 .paths{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px 28px}
@@ -64,7 +78,7 @@ summary::-webkit-details-marker{display:none}
 .drow .bar{height:6px}
 .drow.on .t{font-weight:600}
 .drow .v{text-align:right;font-variant-numeric:tabular-nums}
-.h3{font-family:var(--f-display);font-size:16px;margin:0 0 8px}
+.h3{font-family:var(--f-display);font-style:italic;text-transform:uppercase;color:var(--head);font-size:20px;margin:0 0 8px}
 .sem{display:flex;flex-direction:column;gap:2px}
 .sem h4{margin:10px 0 4px;font-size:12px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
 .crs{display:flex;flex-direction:column;gap:6px;padding:9px 0;border-top:1px solid var(--line)}
@@ -73,14 +87,15 @@ summary::-webkit-details-marker{display:none}
 .ct b{font-weight:600}
 .ct .sub2{display:block;color:var(--muted);font-size:13px;overflow-wrap:anywhere}
 .pills{display:flex;flex-wrap:wrap;gap:5px}
-.pill{font-size:12px;padding:2px 7px;border-radius:5px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
-.pill.y{background:var(--accent-soft);color:var(--fg);border-color:transparent;font-weight:600}
+.pill{font-size:13px;padding:2px 7px;border-radius:5px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.pill.y{background:var(--accent-soft);color:var(--head);border-color:transparent;font-weight:600}
 .pill.h{border-color:var(--mid);color:var(--mid)}
 .pill.warn{border-color:var(--low);color:var(--low);font-weight:600}
 .elec{color:var(--muted);font-style:italic}
-.note{color:var(--muted);font-size:13px;margin:0}
+.note{color:var(--muted);font-size:14px;margin:0}
 .empty{padding:28px;text-align:center;color:var(--muted);background:var(--surface);border:1px dashed var(--line);border-radius:10px}
-.foot{color:var(--muted);font-size:13px;display:flex;flex-direction:column;gap:6px}
+.foot a{color:var(--head)}
+.foot{color:var(--muted);font-size:14px;display:flex;flex-direction:column;gap:6px}
 .foot p{margin:0;max-width:80ch}
 @media (max-width:560px){
   summary{grid-template-columns:minmax(0,1fr)}
@@ -90,9 +105,15 @@ summary::-webkit-details-marker{display:none}
 </style>
 </head>
 <body>
-<div class="wrap">
+<div class="band">
+  <div class="top gut"><div class="in"><a href="https://www.tcc.edu/" rel="noopener">tcc.edu</a></div></div>
+  <div class="brand gut" id="brand">
+    <img class="logo" src="assets/tcc-logo.png" alt="Tidewater Community College" onerror="var b=document.getElementById('brand');this.remove();b.insertAdjacentHTML('beforeend','<div class=wm>Tidewater<br>Community College<small>From here, go anywhere.&trade;</small></div>')">
+  </div>
+</div>
+<div class="wrap gut">
   <header>
-    <h1>Program Path Finder</h1>
+    <div class="titlebar"><h1>Program Path Finder</h1></div>
     <p class="sub">Pick how you can attend. See which programs let you finish the required courses that way, then open one to see each course by term, time and campus.</p>
   </header>
 
@@ -123,6 +144,7 @@ summary::-webkit-details-marker{display:none}
     <p><b>How to read the course details.</b> Term pills show how many of the last three academic years a course ran in that term, counting the current year's published schedule. Online, evening and campus figures come from those same years. "Seats usually open" or "Often full" reflects how many sections reached capacity in the last two completed years. They show patterns, not promises.</p>
     <p><b>Before you plan.</b> Section times change each term. Confirm in the live schedule and with an advisor, especially where a program is marked for review.</p>
     <p id="src"></p>
+    <p>Tidewater Community College &middot; From here, go anywhere.&trade;</p>
   </footer>
 </div>
 
