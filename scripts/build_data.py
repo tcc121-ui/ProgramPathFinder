@@ -53,7 +53,7 @@ def main():
         season=("season", "first"), ay=("ay", "first"), session=("Session", "first"),
         facil=("Facil ID", "first"), mode=("Instructor Mode", "first"),
         start=("Mtg Start", "first"), seats=("Seats", "max"), filled=("Filled", "max"),
-        comp=("Component", "first"))
+        comp=("Component", "first"), end=("End Date", "max"))
     # Lecture/lab pairs: keep the primary component so seats are not double counted.
     pri = sec.groupby(["Term", "course", "campus", "session"])["comp"].transform(lambda s: "LEC" if (s == "LEC").any() else s.iloc[0])
     sec = sec[sec["comp"] == pri]
@@ -68,7 +68,12 @@ def main():
     seasons_by_ay = sec.groupby("ay")["season"].agg(lambda s: set(s))
     complete = sorted(a for a, ss in seasons_by_ay.items() if {"Summer", "Fall", "Spring"} <= ss)
     window = complete[-3:]
-    fill_window = complete[-2:]
+    # Seat-fill history only uses academic years that have fully ended (current-year enrollment is still in progress).
+    sec["end"] = pd.to_datetime(sec["end"], errors="coerce")
+    ay_end = sec.groupby("ay")["end"].max()
+    today = pd.Timestamp(datetime.date.today())
+    ended = [a for a in complete if pd.notna(ay_end.get(a)) and ay_end[a] < today]
+    fill_window = ended[-2:]
     cur_ay = int(sec["ay"].max())
     cur = sec[sec["ay"] == cur_ay] if cur_ay not in complete else sec.iloc[0:0]
 

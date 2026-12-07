@@ -120,7 +120,7 @@ summary::-webkit-details-marker{display:none}
 
   <footer class="foot">
     <p><b>How to read the percentages.</b> Each number is the share of a program's named required courses that have at least one section in that path in both 2025–26 and 2026–27 (the lower of the two years). Elective slots are not counted. Campus paths use the better of day or evening at that campus. Sections at high schools, hospitals and other off-site locations are not counted toward campus paths.</p>
-    <p><b>How to read the course details.</b> Term pills show how many of the last three full academic years a course ran in that term. Online, evening and campus figures come from those same years. "Seats usually open" or "Often full" reflects how many sections reached capacity in the last two full years. They show patterns, not promises.</p>
+    <p><b>How to read the course details.</b> Term pills show how many of the last three academic years a course ran in that term, counting the current year's published schedule. Online, evening and campus figures come from those same years. "Seats usually open" or "Often full" reflects how many sections reached capacity in the last two completed years. They show patterns, not promises.</p>
     <p><b>Before you plan.</b> Section times change each term. Confirm in the live schedule and with an advisor, especially where a program is marked for review.</p>
     <p id="src"></p>
   </footer>
@@ -164,7 +164,7 @@ function courseRow(x){
   if(via) p.appendChild(pill('Data shown for '+via,'h'));
   var yrs=(META.pattern_years||[]).join(', ');
   [['Fall','fa'],['Spring','sp'],['Summer','su']].forEach(function(s){
-    var n=d[s[1]]||0; p.appendChild(pill(s[0]+' '+n+'/3', n>=2?'y':(n===1?'h':''), 'Ran in '+s[0]+' in '+n+' of the last 3 full years ('+yrs+')'));
+    var n=d[s[1]]||0; p.appendChild(pill(s[0]+' '+n+'/3', n>=2?'y':(n===1?'h':''), 'Ran in '+s[0]+' in '+n+' of the last 3 years ('+yrs+')'));
   });
   if(d.on>=0.5) p.appendChild(pill('Mostly online','y'));
   else if(d.on>0.05) p.appendChild(pill(Math.round(d.on*100)+'% online'));
