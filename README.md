@@ -11,7 +11,7 @@ Student-facing page that shows which programs can be completed by day, evening, 
 - `scripts/build_data.py` — reads VXUSR122 class status exports from `raw/`
 
 ## Update each year (or each term)
-1. Put new VXUSR122 `.xlsx` exports in `raw/` (overlapping or repeated files are fine; sections are de-duplicated).
+1. Put new VXUSR122 `.xlsx` exports in `raw/` (overlapping or repeated files are fine; sections are de-duplicated). Only the most recent 3 academic years are used; older exports are ignored.
 2. `python scripts/build_data.py`
 3. When the catalog or Planner changes: `python scripts/extract_programs.py CATALOG.docx PLANNER.xlsx`
 4. Commit the `data/` folder. Do not commit `raw/` or the Excel/Word source files.

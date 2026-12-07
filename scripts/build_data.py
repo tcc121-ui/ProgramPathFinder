@@ -1,5 +1,7 @@
 """Build data/courses.json and data/meta.json from VXUSR122 class status exports.
 
+Only the most recent 3 academic years are used (MAX_YEARS); older exports in raw/ are ignored.
+
 Usage:  python scripts/build_data.py [raw_dir]      (default: raw/)
 
 Drop any new VXUSR122 .xlsx exports into raw/ and run again. Files may overlap or be
@@ -11,6 +13,7 @@ import pandas as pd
 warnings.filterwarnings("ignore")
 
 RAW = sys.argv[1] if len(sys.argv) > 1 else "raw"
+MAX_YEARS = 3   # keep only the most recent three academic years of class history
 SHORT = {"7W1", "7W2", "5W1", "5W2", "8W1", "8W2", "9W", "10W", "10B", "6W1", "6W2", "4W1", "4W2", "3W", "2W"}
 EVENING_START = datetime.time(17, 0)
 SEASON_ORDER = {"Spring": 0, "Summer": 1, "Fall": 2}
@@ -44,6 +47,7 @@ def main():
     raw["ay"] = [acad_year(y, s) for y, s in zip(raw["year"], raw["season"])]
     raw["course"] = raw["Subject"].str.strip() + " " + raw["Catalog"].astype(str).str.strip()
     raw = raw[raw["Class Stat"] != "Cancelled"]
+    raw = raw[raw["ay"] > raw["ay"].max() - MAX_YEARS]    # drop anything older than the last 3 academic years
 
     # One row per section (Term + Class Nbr): extra rows are added rooms/instructors/meetings.
     raw["mtg"] = raw["Mtg Start"].notna() | raw["Days"].notna()
